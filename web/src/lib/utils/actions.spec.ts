@@ -67,4 +67,25 @@ describe('undoLastDelete', () => {
     expect(api.restoreAssets.calls).toHaveLength(1);
     expect(onUndoDelete).toHaveBeenCalledOnce();
   });
+
+  test('keeps a delete undoable when restoring it fails', async ({ data, api, logger }) => {
+    const [asset] = data.addTimeline({ years: 1 });
+    const onUndoDelete = vi.fn();
+
+    await deleteAssets(false, vi.fn(), [toTimelineAsset(asset)], onUndoDelete);
+    expect(api.deleteAssets).toHaveBeenCalledWith({ body: { ids: [asset.id], force: false } });
+
+    api.on({ restoreAssets: () => ({ status: 500, json: { message: 'Server error', statusCode: 500 } }) });
+    await expect(undoLastDelete()).resolves.toBe(false);
+    expect(logger.error).toHaveBeenCalledWith(/\[handleError\].*500/);
+    expect(data.getAsset(asset.id)?.isTrashed).toBe(true);
+    expect(onUndoDelete).not.toHaveBeenCalled();
+
+    api.on({ restoreAssets: ({ body }) => ({ json: { count: data.restoreAssets(body.ids) } }) });
+    await expect(undoLastDelete()).resolves.toBe(true);
+    expect(api.restoreAssets).toHaveBeenCalledWith({ body: { ids: [asset.id] } });
+    expect(api.restoreAssets.calls).toHaveLength(2);
+    expect(data.getAsset(asset.id)?.isTrashed).toBe(false);
+    expect(onUndoDelete).toHaveBeenCalledExactlyOnceWith([toTimelineAsset(asset)]);
+  });
 });
