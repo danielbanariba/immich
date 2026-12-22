@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { shortcuts } from '#lib/actions/shortcut.ts';
   import { assetViewerManager } from '#lib/managers/asset-viewer-manager.svelte.ts';
   import { handlePromiseError } from '#lib/utils.ts';
   import { forgetUndoableDeletes, undoLastDelete } from '#lib/utils/actions.ts';
+  import { shortcuts } from '@immich/ui';
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
   import DragAndDropUploadOverlay from './DragAndDropUploadOverlay.svelte';
